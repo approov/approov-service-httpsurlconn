@@ -30,7 +30,7 @@ Based on the attestation outcome and the kind of host, the package and its [serv
 | a host not protected by Approov | `UNKNOWN_URL` | nothing. The connection relies on the device's trust store. |
 | any host | a failure status | depends on the service mutator (see below) |
 
-A failure status means the app could not complete the attestation. For example, there was no network, or the Approov service could not be reached. The [service mutator](#what-happens-by-default) then decides whether `addApproov` throws or the request goes ahead. A request that goes ahead carries the `Approov-Token` header with an empty token after any prefix. If you turned on [setUseApproovStatusIfNoToken](REFERENCE.md#setuseapproovstatusifnotoken), it carries the status name instead. It also carries the trace header when the SDK gives a trace ID.
+A failure status means the app could not complete the attestation. For example, there was no network, or the Approov service could not be reached. The [service mutator](#what-happens-by-default) then decides whether `addApproov` throws or the request goes ahead. A request that goes ahead carries the `Approov-Token` header with an empty token after any prefix. If you turned on [setUseApproovStatusIfNoToken](REFERENCE.md#setuseapproovstatusifnotoken), it carries the status name instead. It also carries the trace header when the SDK gives a trace ID. It keeps your secure string placeholders as your app set them.
 
 A secure string that the package cannot fetch never fails the request under the standard mutators. The header keeps the value that your app set, and the request goes ahead.
 

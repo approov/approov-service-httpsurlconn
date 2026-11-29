@@ -16,6 +16,7 @@ Entries marked **Breaking** need a source change. See [Upgrading from 3.5.x](REA
 - Google Tink 1.23.0 replaces BouncyCastle. The AAR bundles Tink in a relocated package, so it cannot clash with your own dependencies. The published POM adds none.
 - The package depends on Approov SDK 3.7.0, where 3.5.x depended on 3.5.3.
 - The package substitutes secure string headers on requests to secrets-only API domains as well as on token-protected ones. A secrets-only API has no token header.
+- The package substitutes secure strings only for a token fetch `SUCCESS` or `UNPROTECTED_URL` over https. For all other token fetch statuses, under each mutator, the request keeps the placeholders that your app set.
 - Each request that the package pins sets `Connection: close`, so that it opens its own connection and the pins apply to it. A `Connection` header that your app sets stays.
 - A failed secure string fetch no longer fails the request under the standard mutators. The package skips the substitution and the request proceeds.
 - The package matches pins against the certificate chain that the platform validated. A pin matches the host without regard to case and with one trailing dot ignored.

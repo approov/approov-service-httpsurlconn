@@ -1276,9 +1276,22 @@ public class ApproovService {
             changes.setTraceIDHeaderValue(setTraceIDHeaderValue);
         }
 
+        // secure strings are only substituted for a token-protected (SUCCESS) or secrets-only (UNPROTECTED_URL)
+        // API over https, so a request that continues after any other token fetch status keeps its
+        // placeholders as the app wrote them
+        Approov.TokenFetchStatus tokenStatus = approovResults.getStatus();
+        boolean secureStringsAllowed = ((tokenStatus == Approov.TokenFetchStatus.SUCCESS)
+                || (tokenStatus == Approov.TokenFetchStatus.UNPROTECTED_URL))
+                && "https".equalsIgnoreCase(request.getURL().getProtocol());
+        Map<String, String> substitutionHeaders = getSubstitutionHeaders();
+        if (!secureStringsAllowed && !substitutionHeaders.isEmpty()) {
+            ApproovLog.d(TAG, "Secure strings not substituted for " + ApproovLog.loggableURL(urlString)
+                    + ": token fetch status " + tokenStatus + ", placeholders left");
+            substitutionHeaders.clear();
+        }
+
         // we now deal with any header substitutions, which may require further fetches
         // but these should be using cached results
-        Map<String, String> substitutionHeaders = getSubstitutionHeaders();
         Map<String, String> setSubstitutionHeaders = new LinkedHashMap<>(substitutionHeaders.size());
         for (Map.Entry<String, String> entry : substitutionHeaders.entrySet()) {
             String header = entry.getKey();
