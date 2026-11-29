@@ -60,6 +60,8 @@ Add these permissions to your app manifest:
 <uses-permission android:name="android.permission.INTERNET" />
 ```
 
+If the manifest merge reports a conflict on `application@label`, add `tools:replace="android:label"` to your `<application>` element. The `tools` prefix needs `xmlns:tools="http://schemas.android.com/tools"` on the `<manifest>` element.
+
 If your app targets Android 11 (API level 30) or later, read [this section](https://approov.io/docs/latest/approov-usage-documentation/#targeting-android-11-and-above) of the reference documentation.
 
 Next, [initialize the package](#initializing).
