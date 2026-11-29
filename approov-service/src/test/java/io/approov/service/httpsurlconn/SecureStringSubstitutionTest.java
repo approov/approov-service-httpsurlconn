@@ -41,6 +41,7 @@ public class SecureStringSubstitutionTest {
     public void setUp() {
         approov = Mockito.mockStatic(Approov.class);
         ApproovTestSupport.initializeApproovService(approov);
+        ApproovTestSupport.addToApproov(approov, "api.example.com");
         answerToken(Approov.TokenFetchStatus.SUCCESS);
         answerSecureString(Approov.TokenFetchStatus.SUCCESS);
         ApproovService.addSubstitutionHeader("Api-Key", "Bearer ");

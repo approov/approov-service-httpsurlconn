@@ -28,7 +28,8 @@ Based on the attestation outcome and the kind of host, the package and its [serv
 | a token-protected domain: an API domain you added to Approov | `SUCCESS` | the token header, and the trace header when the SDK gives a trace ID. Your [secure strings](#secure-strings). The signatures, once you install [message signing](#message-signing). A pinned connection. |
 | a secrets-only domain: an API domain you added with `approov api -add <domain> -noApproovToken` | `UNPROTECTED_URL` | your secure strings. A pinned connection. No token or trace header, and no signatures. |
 | a host not protected by Approov | `UNKNOWN_URL` | nothing. The connection relies on the device's trust store. |
-| any host | a failure status | depends on the service mutator (see below) |
+| an API domain you added to Approov | a failure status | depends on the service mutator (see below) |
+| a host not protected by Approov | a failure status | nothing. The standard mutators do not fail the request. |
 
 A failure status means the app could not complete the attestation. For example, there was no network, or the Approov service could not be reached. The [service mutator](#what-happens-by-default) then decides whether `addApproov` throws or the request goes ahead. A request that goes ahead carries the `Approov-Token` header with an empty token after any prefix. If you turned on [setUseApproovStatusIfNoToken](REFERENCE.md#setuseapproovstatusifnotoken), it carries the status name instead. It also carries the trace header when the SDK gives a trace ID. It keeps your secure string placeholders as your app set them.
 

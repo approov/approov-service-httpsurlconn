@@ -53,6 +53,7 @@ public class SigningConfigTest {
     public void setUp() {
         approov = Mockito.mockStatic(Approov.class);
         ApproovTestSupport.initializeApproovService(approov);
+        ApproovTestSupport.addToApproov(approov, "api.example.com");
         ApproovTestSupport.sdkSignsWithBoth(approov);
         Approov.TokenFetchResult success =
                 ApproovTestSupport.tokenResult(Approov.TokenFetchStatus.SUCCESS, "jwt-token", "", "trace-1");

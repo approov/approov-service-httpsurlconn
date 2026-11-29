@@ -57,6 +57,7 @@ public class ApproovServiceTest {
                     }
                     return encoder.encodeToString(input);
                 });
+        ApproovTestSupport.addToApproov(mockApproov, "example.com");
         ApproovService.initialize(context, CONFIG);
         ApproovService.setServiceMutator(null);
     }

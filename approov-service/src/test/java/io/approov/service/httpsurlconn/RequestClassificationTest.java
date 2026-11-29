@@ -52,6 +52,7 @@ public class RequestClassificationTest {
     public void setUp() {
         approov = Mockito.mockStatic(Approov.class);
         ApproovTestSupport.initializeApproovService(approov);
+        ApproovTestSupport.addToApproov(approov, "api.example.com");
         ApproovTestSupport.sdkSignsWithBoth(approov);
     }
 

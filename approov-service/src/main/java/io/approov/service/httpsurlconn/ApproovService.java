@@ -25,10 +25,14 @@ import java.net.MalformedURLException;
 import java.net.URL;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -268,6 +272,86 @@ public class ApproovService {
         if (normalized.startsWith("[") && normalized.endsWith("]"))
             normalized = normalized.substring(1, normalized.length() - 1);
         return normalized;
+    }
+
+    /**
+     * Determines if a host is added to Approov, that is a key of the SDK public-key-sha256 pin set other than
+     * the "*" managed trust roots key, compared without regard to case and ignoring one trailing dot. An empty
+     * pin set, or one the SDK fails to provide, lists no host. This only decides what happens to a request
+     * whose token fetch failed, as one to a host that is not listed is sent untouched unless the app's own
+     * mutator aborts it.
+     *
+     * @param host is the request host
+     * @return true if the host is a key of the pin set, false otherwise
+     */
+    static boolean isApproovApiHost(String host) {
+        if (host == null)
+            return false;
+        Map<String, List<String>> pins;
+        try {
+            pins = Approov.getPins("public-key-sha256");
+        } catch (RuntimeException e) {
+            // a pin set that cannot be read lists no host
+            ApproovLog.e(TAG, "Approov SDK getPins failed: " + e);
+            return false;
+        }
+        if (pins == null)
+            return false;
+        String wanted = normalizeHost(host);
+        for (String domain : pins.keySet()) {
+            if ((domain != null) && !domain.equals("*") && normalizeHost(domain).equals(wanted))
+                return true;
+        }
+        return false;
+    }
+
+    // the exceptions raised by the standard token decisions during the hook call in progress on this thread,
+    // or null outside such a call
+    private static final ThreadLocal<Set<Throwable>> standardDecisions = new ThreadLocal<>();
+
+    /**
+     * Records an exception raised by a standard token decision (the interface default that CLOSE_FAILURE
+     * makes), so that it can be told apart from an exception of the app's own mutator, whether the installed
+     * mutator inherited or called the decision. Outside a hook call it only returns the exception.
+     *
+     * @param e is the exception the decision raises
+     * @return the exception, to be thrown
+     */
+    static <E extends ApproovException> E standardDecision(E e) {
+        Set<Throwable> made = standardDecisions.get();
+        if (made != null)
+            made.add(e);
+        return e;
+    }
+
+    /**
+     * Consults the token fetch hook of the mutator for a request that is sent untouched. An exception raised
+     * by a standard decision is ignored, as the standard decisions never abort such a request, while any other
+     * exception aborts it.
+     *
+     * @param mutator is the mutator in force for the request
+     * @param approovResults is the token fetch result
+     * @param url is the request URL
+     * @throws ApproovException if the app's own mutator aborts the request
+     */
+    private static void consultTokenHookIgnoringStandard(ApproovServiceMutator mutator,
+            Approov.TokenFetchResult approovResults, String url) throws ApproovException {
+        Set<Throwable> previous = standardDecisions.get();
+        Set<Throwable> made = Collections.newSetFromMap(new IdentityHashMap<Throwable, Boolean>());
+        standardDecisions.set(made);
+        try {
+            mutator.handleInterceptorFetchTokenResult(approovResults, url);
+        } catch (ApproovException e) {
+            if (!made.contains(e))
+                throw e;
+            ApproovLog.d(TAG, "handleInterceptorFetchTokenResult: abort ignored for "
+                    + ApproovLog.loggableURL(url) + ", host not added to Approov");
+        } finally {
+            if (previous == null)
+                standardDecisions.remove();
+            else
+                standardDecisions.set(previous);
+        }
     }
 
     /**
@@ -1231,6 +1315,23 @@ public class ApproovService {
         // being rejected)
         ApproovLog.d(TAG, "Token for " + ApproovLog.loggableURL(urlString) + ": " + approovResults.getLoggableToken());
 
+        // a host not added to Approov (UNKNOWN_URL) is sent untouched. A failure status says nothing about the
+        // host, so a failure for a host that is not in the SDK pin set is treated the same way. The hook is
+        // still consulted, so that the app's own mutator may abort the request, while the standard decisions
+        // never do
+        Approov.TokenFetchStatus tokenStatus = approovResults.getStatus();
+        boolean failure = (tokenStatus != Approov.TokenFetchStatus.SUCCESS)
+                && (tokenStatus != Approov.TokenFetchStatus.UNPROTECTED_URL)
+                && (tokenStatus != Approov.TokenFetchStatus.UNKNOWN_URL);
+        if ((tokenStatus == Approov.TokenFetchStatus.UNKNOWN_URL)
+                || (failure && !isApproovApiHost(request.getURL().getHost()))) {
+            consultTokenHookIgnoringStandard(mutator, approovResults, urlString);
+            if (failure)
+                ApproovLog.d(TAG, "Approov token fetch for " + ApproovLog.loggableURL(urlString) + ": "
+                        + tokenStatus + ", host not added to Approov, proceeding untouched");
+            return new PreparedRequestData(mutator, changes, false);
+        }
+
         // check the status of Approov token fetch using decision maker
         String setTokenHeaderKey = null;
         String setTokenHeaderValue = null;
@@ -1279,7 +1380,6 @@ public class ApproovService {
         // secure strings are only substituted for a token-protected (SUCCESS) or secrets-only (UNPROTECTED_URL)
         // API over https, so a request that continues after any other token fetch status keeps its
         // placeholders as the app wrote them
-        Approov.TokenFetchStatus tokenStatus = approovResults.getStatus();
         boolean secureStringsAllowed = ((tokenStatus == Approov.TokenFetchStatus.SUCCESS)
                 || (tokenStatus == Approov.TokenFetchStatus.UNPROTECTED_URL))
                 && "https".equalsIgnoreCase(request.getURL().getProtocol());

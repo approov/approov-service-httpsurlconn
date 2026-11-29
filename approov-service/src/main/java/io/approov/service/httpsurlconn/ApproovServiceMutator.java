@@ -283,7 +283,9 @@ public interface ApproovServiceMutator {
      * UNKNOWN_URL and UNPROTECTED_URL proceed with no Approov headers. The network failures (see
      * isNetworkFailure) throw ApproovNetworkException, unless the status is used in the token header, in
      * which case they proceed with it, or setProceedOnNetworkFail is set, in which case they proceed with no
-     * Approov headers. Every other status throws ApproovFetchStatusException.
+     * Approov headers. Every other status throws ApproovFetchStatusException. Note that for a failure on a
+     * host that is not in the SDK pin set, and for UNKNOWN_URL, the request is sent untouched whatever this
+     * returns, unless the implementation throws its own exception.
      *
      * @param approovResults the TokenFetchResult from Approov
      * @param url            the URL string for which the token was requested
@@ -314,9 +316,9 @@ public interface ApproovServiceMutator {
                         return true;
                     if (ApproovService.getProceedOnNetworkFail())
                         return false;
-                    throw new ApproovNetworkException(status, message);
+                    throw ApproovService.standardDecision(new ApproovNetworkException(status, message));
                 }
-                throw new ApproovFetchStatusException(status, message);
+                throw ApproovService.standardDecision(new ApproovFetchStatusException(status, message));
         }
     }
 

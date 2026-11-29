@@ -108,6 +108,7 @@ public class WireRequestTest {
         SIGNED.clear();
         approov = Mockito.mockStatic(Approov.class);
         ApproovTestSupport.initializeApproovService(approov);
+        ApproovTestSupport.addToApproov(approov, "localhost");
         ApproovTestSupport.sdkSignsWithBoth(approov);
         answer(Approov.TokenFetchStatus.SUCCESS, "jwt-token", "trace-1");
         server = new MockWebServer();

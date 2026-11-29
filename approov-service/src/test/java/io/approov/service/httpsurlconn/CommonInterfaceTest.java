@@ -253,6 +253,7 @@ public class CommonInterfaceTest {
     public void theARCOfARejectedRequestCanBeRead() throws Exception {
         try (MockedStatic<Approov> approov = mockStatic(Approov.class)) {
             ApproovTestSupport.initializeApproovService(approov);
+            ApproovTestSupport.addToApproov(approov, "api.example.com");
             Approov.TokenFetchResult rejected = ApproovTestSupport.tokenResult(Approov.TokenFetchStatus.REJECTED);
             approov.when(() -> Approov.fetchApproovTokenAndWait(anyString())).thenReturn(rejected);
             assertThrows(ApproovFetchStatusException.class,

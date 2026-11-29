@@ -15,8 +15,10 @@ import java.lang.reflect.Field;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -51,6 +53,20 @@ final class ApproovTestSupport {
     static void initializeApproovService(MockedStatic<Approov> approov) {
         approov.when(() -> Approov.getPins("public-key-sha256")).thenReturn(new HashMap<>());
         ApproovService.initialize(mockContext(), "test-account");
+    }
+
+    /**
+     * Adds hosts to Approov in the mocked SDK, as keys of the pin set with no pins, so that a token fetch failure
+     * for a request to one of them makes the decisions of the service mutator.
+     *
+     * @param approov is the mocked SDK
+     * @param hosts are the hosts to add
+     */
+    static void addToApproov(MockedStatic<Approov> approov, String... hosts) {
+        Map<String, List<String>> pins = new HashMap<>();
+        for (String host : hosts)
+            pins.put(host, Collections.<String>emptyList());
+        approov.when(() -> Approov.getPins("public-key-sha256")).thenReturn(pins);
     }
 
     // the SDK answers both signatures
