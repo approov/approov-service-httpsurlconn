@@ -47,8 +47,8 @@ public interface ApproovServiceMutator {
      * Decisions that abort a request on a token fetch failure, which are also the interface defaults. A
      * request proceeds on SUCCESS and NO_APPROOV_SERVICE, UNKNOWN_URL and UNPROTECTED_URL get no Approov
      * header, and every other token fetch status throws an ApproovException subclass. A secure string is
-     * substituted on SUCCESS, while any other secure string status skips the substitution and the request
-     * proceeds.
+     * substituted on SUCCESS, while any other secure string status writes the status name in place of the
+     * placeholder (UNKNOWN_KEY leaves it) and the request proceeds.
      */
     public static final ApproovServiceMutator CLOSE_FAILURE = new ApproovServiceMutator() {
         @Override
@@ -60,7 +60,7 @@ public interface ApproovServiceMutator {
     /**
      * Decisions that never abort a request. Every token fetch status except UNKNOWN_URL and UNPROTECTED_URL
      * proceeds with the token header (holding the token on SUCCESS, otherwise an empty token or the status)
-     * and any trace header, and a secure string is only substituted on SUCCESS.
+     * and any trace header, and a secure string is only substituted on SUCCESS, as for CLOSE_FAILURE.
      */
     public static final ApproovServiceMutator ALWAYS_PROCEED = new ApproovServiceMutator() {
         @Override
@@ -327,7 +327,10 @@ public interface ApproovServiceMutator {
      * The passed fetch result to process is associated with a preceding call to
      * Approov.fetchSecureStringAndWait which passed in the current header value (minus a prefix) as the
      * key. This method is called once per header being processed for substitution. The default substitutes
-     * the header on SUCCESS and skips it on any other status, with the request proceeding.
+     * the header on SUCCESS and skips it on any other status, with the request proceeding. When the request
+     * proceeds without a secure string, the fetch status name replaces the placeholder after any required
+     * prefix, such as "Bearer REJECTED", except for UNKNOWN_KEY, which leaves the value as the app wrote it. A
+     * return of true for a status other than SUCCESS counts as false.
      *
      * @param approovResults the TokenFetchResult from Approov
      * @param header         the header being substituted

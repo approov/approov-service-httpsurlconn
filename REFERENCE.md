@@ -28,7 +28,7 @@ Whatever mutator you install, these other exceptions can reach your code from a 
 
 From the connection that [addApproovToConnection](#addapproovtoconnection) returns for a request with a body, the package signs the request when it sends it. A signing failure then comes from a method such as `getResponseCode` or `getInputStream`, as an `IOException` with the `ApproovException` as its cause.
 
-A secure string that the package cannot fetch never fails a request under either standard mutator. The header keeps the value that your app set. A debug line names the header and the status.
+A secure string that the package cannot fetch never fails a request under either standard mutator. The package writes the status name in place of the placeholder, after any required prefix, for example `Bearer REJECTED`. For `UNKNOWN_KEY`, the header keeps the value that your app set. A debug line names the header and the status.
 
 A request to one of your Approov API domains that goes ahead after a failed token fetch carries the token header. So if you installed message signing, the signer also signs it, over the empty token or the status.
 
@@ -187,7 +187,7 @@ The package provides three standard mutators:
 
 | Mutator | Decisions |
 | :--- | :--- |
-| `ApproovServiceMutator.CLOSE_FAILURE` | The 3.5.x token decisions, which are also the interface defaults. A token fetch goes ahead on `SUCCESS` (token and trace headers) and on `NO_APPROOV_SERVICE` (an empty token header, or the status with `setUseApproovStatusIfNoToken`, and any trace header). `UNKNOWN_URL` and `UNPROTECTED_URL` send the request with no Approov headers (`UNPROTECTED_URL` with its secure strings). `NO_NETWORK`, `POOR_NETWORK` and `MITM_DETECTED` throw `ApproovNetworkException`, unless `setUseApproovStatusIfNoToken` is on, when they go ahead with the status. Every other status throws `ApproovFetchStatusException`, `REJECTED` included. The package substitutes a secure string on `SUCCESS`. For every other secure string status, the header keeps the value that your app set. |
+| `ApproovServiceMutator.CLOSE_FAILURE` | The 3.5.x token decisions, which are also the interface defaults. A token fetch goes ahead on `SUCCESS` (token and trace headers) and on `NO_APPROOV_SERVICE` (an empty token header, or the status with `setUseApproovStatusIfNoToken`, and any trace header). `UNKNOWN_URL` and `UNPROTECTED_URL` send the request with no Approov headers (`UNPROTECTED_URL` with its secure strings). `NO_NETWORK`, `POOR_NETWORK` and `MITM_DETECTED` throw `ApproovNetworkException`, unless `setUseApproovStatusIfNoToken` is on, when they go ahead with the status. Every other status throws `ApproovFetchStatusException`, `REJECTED` included. The package substitutes a secure string on `SUCCESS`. For every other secure string status, it writes the status name in place of the placeholder, or keeps the value for `UNKNOWN_KEY`. |
 | `ApproovServiceMutator.ALWAYS_PROCEED` | Never aborts. Every token fetch status except `UNKNOWN_URL` and `UNPROTECTED_URL` goes ahead with the token header. On a failure status that is the token header with an empty token (or the status with `setUseApproovStatusIfNoToken`) and any trace header. The package substitutes a secure string on `SUCCESS`, as for `CLOSE_FAILURE`. |
 | `ApproovServiceMutator.DEFAULT` | Points to the release's default behaviour: `CLOSE_FAILURE`. If your app wants a fixed behaviour, name `CLOSE_FAILURE` or `ALWAYS_PROCEED` explicitly. |
 
@@ -357,7 +357,7 @@ Adds a `header` whose value the package replaces with a [secure string](https://
 
 * `requiredPrefix` handles values with a fixed start, such as "`Bearer `" in an authorization header. Set it to `null` if you don't need one.
 * The package substitutes the header on requests to your token-protected API domains and to your secrets-only API domains.
-* If the secure string fetch returns any other status than `SUCCESS`, the header keeps the value that your app set, and the request goes ahead.
+* If the secure string fetch returns any other status than `SUCCESS`, the request goes ahead. The package writes the status name in place of the placeholder, after any required prefix, for example `Bearer REJECTED`. For `UNKNOWN_KEY`, the header keeps the value that your app set.
 * It applies to requests that you pass to `addApproov` after the call.
 * It does nothing before an `initialize` with an account ID, and in bypass mode. `initialize` removes every substitution header, so call this after it.
 
@@ -587,7 +587,7 @@ The `CLOSE_FAILURE` token decisions keep their 3.5.x exception types, whether a 
 | :--- | :--- |
 | `boolean handleInterceptorShouldProcessConnection(HttpsURLConnection request) throws ApproovException` | `false` if the URL matches an exclusion regex, else `true` |
 | `boolean handleInterceptorFetchTokenResult(Approov.TokenFetchResult approovResults, String url) throws ApproovException` | `true` for `SUCCESS` (token and trace headers) and `NO_APPROOV_SERVICE` (an empty token header, or the status, and any trace header). `false` for `UNKNOWN_URL` and `UNPROTECTED_URL` (no Approov headers). For `NO_NETWORK`, `POOR_NETWORK` and `MITM_DETECTED`: `true` when `setUseApproovStatusIfNoToken` is on, `false` (no Approov headers) when the deprecated `setProceedOnNetworkFail` is on, else throws `ApproovNetworkException`. Throws `ApproovFetchStatusException` for every other status, with the message `Approov token fetch for <url>: <status>`. The package sends the request with no change for `UNKNOWN_URL`, whatever this returns. The same applies to a failure status on a host that is not in the SDK pin set. Only an exception of your own then fails the request. The package substitutes secure strings only over https, for `SUCCESS` when this returns `true` and for `UNPROTECTED_URL` |
-| `boolean handleInterceptorHeaderSubstitutionResult(Approov.TokenFetchResult approovResults, String header) throws ApproovException` | `true` for `SUCCESS`. `false` for every other status, so the header keeps the value that your app set. Never throws. An override may throw an `ApproovException` to abort |
+| `boolean handleInterceptorHeaderSubstitutionResult(Approov.TokenFetchResult approovResults, String header) throws ApproovException` | `true` for `SUCCESS`. `false` for every other status. Never throws. The package then writes the status name in place of the placeholder, or keeps the value for `UNKNOWN_KEY`. The package uses `false` if an override returns `true` for a status other than `SUCCESS`. An override may throw an `ApproovException` to abort |
 | `HttpsURLConnection handleInterceptorProcessedRequest(HttpsURLConnection request, ApproovRequestMutations changes) throws ApproovException` | returns the request unchanged. `ApproovDefaultMessageSigning` signs here. The package puts back the token and trace headers that it set |
 | `boolean handlePinningShouldProcessRequest(HttpURLConnection request)` | `true` |
 | `void handlePrecheckResult(Approov.TokenFetchResult approovResults) throws ApproovException` | throws for every status except `SUCCESS` and `UNKNOWN_KEY` |

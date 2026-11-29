@@ -1393,26 +1393,37 @@ public class ApproovService {
         // we now deal with any header substitutions, which may require further fetches
         // but these should be using cached results
         Map<String, String> setSubstitutionHeaders = new LinkedHashMap<>(substitutionHeaders.size());
+        List<String> secureStringHeaders = new ArrayList<>(substitutionHeaders.size());
         for (Map.Entry<String, String> entry : substitutionHeaders.entrySet()) {
             String header = entry.getKey();
             String prefix = entry.getValue();
             String value = request.getRequestProperty(header);
             if ((value != null) && value.startsWith(prefix) && (value.length() > prefix.length())) {
                 approovResults = fetchRecording(() -> Approov.fetchSecureStringAndWait(value.substring(prefix.length()), null));
-                ApproovLog.d(TAG, "Substituting header: " + header + ", " + approovResults.getStatus().toString());
-                if (mutator.handleInterceptorHeaderSubstitutionResult(approovResults, header)) {
-                    setSubstitutionHeaders.put(header, prefix + approovResults.getSecureString());
+                Approov.TokenFetchStatus status = approovResults.getStatus();
+                ApproovLog.d(TAG, "Substituting header: " + header + ", " + status.toString());
+                // the request proceeds unless the mutator throws, and a decision to substitute for a status other
+                // than SUCCESS, or with no secure string, counts as a decision not to, so the header never
+                // carries "null"
+                boolean substitute = mutator.handleInterceptorHeaderSubstitutionResult(approovResults, header);
+                String secureString = approovResults.getSecureString();
+                if (substitute && (status == Approov.TokenFetchStatus.SUCCESS) && (secureString != null)) {
+                    setSubstitutionHeaders.put(header, prefix + secureString);
+                    secureStringHeaders.add(header);
+                } else if ((status != Approov.TokenFetchStatus.SUCCESS) && (status != Approov.TokenFetchStatus.UNKNOWN_KEY)) {
+                    // the status of a failed fetch replaces the placeholder, after any required prefix, while
+                    // UNKNOWN_KEY leaves the value as the app wrote it, as the value is not a secure string key
+                    setSubstitutionHeaders.put(header, prefix + status.name());
                 }
             }
         }
 
-        if (!setSubstitutionHeaders.isEmpty()) {
-            for (Map.Entry<String, String> entry : setSubstitutionHeaders.entrySet()) {
-                // substitute the header
-                request.setRequestProperty(entry.getKey(), entry.getValue());
-            }
-            changes.setSubstitutionHeaderKeys(new ArrayList<>(setSubstitutionHeaders.keySet()));
+        for (Map.Entry<String, String> entry : setSubstitutionHeaders.entrySet()) {
+            // substitute the header
+            request.setRequestProperty(entry.getKey(), entry.getValue());
         }
+        if (!secureStringHeaders.isEmpty())
+            changes.setSubstitutionHeaderKeys(secureStringHeaders);
 
         // a request that carries headers the package added does not follow redirects by itself, as the
         // platform would send those headers to the new location, so the app follows a redirect with a new

@@ -25,9 +25,10 @@ import javax.net.ssl.HttpsURLConnection;
 
 /**
  * Header substitution with secure strings. On SUCCESS the placeholder after any required prefix is replaced by
- * the secure string. Under both standard mutators a secure string that cannot be obtained, for any other
- * status, skips the substitution and the request proceeds with the value as the app wrote it. A custom mutator
- * can still abort. No secure string is fetched for a request whose token decision sends no Approov header or
+ * the secure string. A secure string fetch with any other status writes the status name in place of the
+ * placeholder, after any required prefix, except UNKNOWN_KEY, which leaves the value as the app wrote it. The
+ * request proceeds under both standard mutators, and a custom mutator that decides to substitute for a status
+ * other than SUCCESS is treated as one that decides not to. A custom mutator can still abort. No secure string is fetched for a request whose token decision sends no Approov header or
  * aborts.
  */
 public class SecureStringSubstitutionTest {
@@ -98,7 +99,8 @@ public class SecureStringSubstitutionTest {
     }
 
     @Test
-    public void aSecureStringThatCannotBeObtainedNeverAbortsUnderTheStandardMutators() throws Exception {
+    public void aSecureStringThatCannotBeObtainedWritesItsStatusAndNeverAbortsUnderTheStandardMutators()
+            throws Exception {
         for (ApproovServiceMutator mutator : Arrays.asList(
                 ApproovServiceMutator.CLOSE_FAILURE, ApproovServiceMutator.ALWAYS_PROCEED)) {
             for (Approov.TokenFetchStatus status : Approov.TokenFetchStatus.values()) {
@@ -108,10 +110,61 @@ public class SecureStringSubstitutionTest {
                 answerSecureString(status);
                 HttpsURLConnection request = send("Bearer " + PLACEHOLDER);
                 String what = mutator + " " + status;
-                assertEquals(what, "Bearer " + PLACEHOLDER, request.getRequestProperty("Api-Key"));
+                String expected = (status == Approov.TokenFetchStatus.UNKNOWN_KEY) ? PLACEHOLDER : status.name();
+                assertEquals(what, "Bearer " + expected, request.getRequestProperty("Api-Key"));
                 assertEquals(what, "jwt-token", request.getRequestProperty("Approov-Token"));
             }
         }
+    }
+
+    @Test
+    public void aCustomDecisionToSubstituteAFailedSecureStringCountsAsADecisionNotTo() throws Exception {
+        ApproovRequestMutations[] seen = new ApproovRequestMutations[1];
+        ApproovService.setServiceMutator(new ApproovServiceMutator() {
+            @Override
+            public boolean handleInterceptorHeaderSubstitutionResult(Approov.TokenFetchResult results, String header) {
+                return true;
+            }
+
+            @Override
+            public HttpsURLConnection handleInterceptorProcessedRequest(HttpsURLConnection request,
+                    ApproovRequestMutations changes) {
+                seen[0] = changes;
+                return request;
+            }
+        });
+        for (Approov.TokenFetchStatus status : Approov.TokenFetchStatus.values()) {
+            if (status == Approov.TokenFetchStatus.SUCCESS)
+                continue;
+            answerSecureString(status);
+            seen[0] = null;
+            HttpsURLConnection request = send("Bearer " + PLACEHOLDER);
+            String expected = (status == Approov.TokenFetchStatus.UNKNOWN_KEY) ? PLACEHOLDER : status.name();
+            assertEquals(status.name(), "Bearer " + expected, request.getRequestProperty("Api-Key"));
+            // a status in place of the placeholder is not a secure string substitution
+            assertNull(status.name(), seen[0].getSubstitutionHeaderKeys());
+        }
+    }
+
+    @Test
+    public void theStatusReplacesAWholeValuePlaceholder() throws Exception {
+        ApproovService.addSubstitutionHeader("X-Secret", null);
+        answerSecureString(Approov.TokenFetchStatus.REJECTED);
+        HttpsURLConnection request = ApproovTestSupport.connection(URL);
+        request.setRequestProperty("X-Secret", PLACEHOLDER);
+        ApproovService.addApproov(request);
+        assertEquals("REJECTED", request.getRequestProperty("X-Secret"));
+    }
+
+    @Test
+    public void aCustomDecisionNotToSubstituteASecureStringLeavesThePlaceholder() throws Exception {
+        ApproovService.setServiceMutator(new ApproovServiceMutator() {
+            @Override
+            public boolean handleInterceptorHeaderSubstitutionResult(Approov.TokenFetchResult results, String header) {
+                return false;
+            }
+        });
+        assertEquals("Bearer " + PLACEHOLDER, send("Bearer " + PLACEHOLDER).getRequestProperty("Api-Key"));
     }
 
     @Test

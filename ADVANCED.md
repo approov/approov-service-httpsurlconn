@@ -33,7 +33,7 @@ Based on the attestation outcome and the kind of host, the package and its [serv
 
 A failure status means the app could not complete the attestation. For example, there was no network, or the Approov service could not be reached. The [service mutator](#what-happens-by-default) then decides whether `addApproov` throws or the request goes ahead. A request that goes ahead carries the `Approov-Token` header with an empty token after any prefix. If you turned on [setUseApproovStatusIfNoToken](REFERENCE.md#setuseapproovstatusifnotoken), it carries the status name instead. It also carries the trace header when the SDK gives a trace ID. It keeps your secure string placeholders as your app set them.
 
-A secure string that the package cannot fetch never fails the request under the standard mutators. The header keeps the value that your app set, and the request goes ahead.
+A secure string that the package cannot fetch never fails the request under the standard mutators. The package writes the status name in place of the placeholder, after any required prefix, for example `Bearer REJECTED`. For `UNKNOWN_KEY`, the header keeps the value that your app set. The request goes ahead.
 
 The headers your backend may receive:
 
@@ -264,7 +264,7 @@ ApproovService.addSubstitutionHeader("Authorization", "Bearer ");   // value aft
 
 The package substitutes these headers on requests to your token-protected API domains and to your secrets-only API domains. A secrets-only API has no token header. Call `addSubstitutionHeader` after an `initialize` with your account ID. Before that, and in bypass mode, it does nothing.
 
-If a value's secure string fetch fails, the header keeps the value that your app set, and the request goes ahead. The package logs `Substituting header: <header>, <status>` at `DEBUG` under the `ApproovService` tag, so set the logging level to `DEBUG` to see the reason (see [Diagnostics](#diagnostics)).
+If a value's secure string fetch fails, the request goes ahead. The package writes the status name in place of the placeholder, after any required prefix, for example `Bearer REJECTED`. For `UNKNOWN_KEY`, the header keeps the value that your app set. The package logs `Substituting header: <header>, <status>` at `DEBUG` under the `ApproovService` tag, so set the logging level to `DEBUG` to see the reason (see [Diagnostics](#diagnostics)).
 
 The package does not substitute query parameters, because the URL of an `HttpsURLConnection` cannot change after `openConnection`. Fetch the secure string yourself, and build the URL before you open the connection:
 
