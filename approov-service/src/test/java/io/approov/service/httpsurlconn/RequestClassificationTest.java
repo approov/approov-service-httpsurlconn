@@ -271,14 +271,19 @@ public class RequestClassificationTest {
     }
 
     @Test
-    @SuppressWarnings("deprecation")
-    public void proceedOnNetworkFailSendsANetworkFailureWithoutApproovHeaders() throws Exception {
-        ApproovService.setProceedOnNetworkFail(true);
+    public void aMutatorCanSendANetworkFailureWithoutApproovHeaders() throws Exception {
+        // the service mutator that replaces setProceedOnNetworkFail(true)
+        ApproovService.setServiceMutator(new ApproovServiceMutator() {
+            @Override
+            public boolean handleInterceptorFetchTokenResult(Approov.TokenFetchResult results, String url)
+                    throws ApproovException {
+                if (ApproovServiceMutator.isNetworkFailure(results.getStatus()))
+                    return false;
+                return ApproovServiceMutator.super.handleInterceptorFetchTokenResult(results, url);
+            }
+        });
         answer(Approov.TokenFetchStatus.POOR_NETWORK, null, "trace-p");
-        assertNoApproovHeaders("proceed on network fail", send());
-        // the status in the token header takes precedence
-        ApproovService.setUseApproovStatusIfNoToken(true);
-        assertEquals("POOR_NETWORK", send().getRequestProperty("Approov-Token"));
+        assertNoApproovHeaders("network failure", send());
     }
 
     @Test

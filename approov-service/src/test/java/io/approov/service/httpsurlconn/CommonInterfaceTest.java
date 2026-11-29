@@ -93,6 +93,16 @@ public class CommonInterfaceTest {
     }
 
     @Test
+    public void theRemovedMethodsAndInterfaceAreGone() {
+        for (Method method : ApproovService.class.getMethods()) {
+            assertFalse(method.getName(), Arrays.asList("setProceedOnNetworkFail", "getProceedOnNetworkFail",
+                    "setApproovInterceptorExtensions", "getApproovInterceptorExtensions").contains(method.getName()));
+        }
+        assertThrows(ClassNotFoundException.class,
+                () -> Class.forName("io.approov.service.httpsurlconn.ApproovInterceptorExtensions"));
+    }
+
+    @Test
     @SuppressWarnings("deprecation")
     public void theDeprecatedAliasesSetTheSameConfiguration() {
         ApproovService.setApproovHeader("X-Token", "Bearer ");
@@ -391,7 +401,6 @@ public class CommonInterfaceTest {
             ApproovService.setTraceIDHeader("X-Trace");
             ApproovService.setBindingHeader("Authorization");
             ApproovService.setUseApproovStatusIfNoToken(true);
-            ApproovService.setProceedOnNetworkFail(true);
             ApproovService.addSubstitutionHeader("Api-Key", "Bearer ");
             ApproovService.addExclusionURLRegex("/excluded");
             ApproovService.setServiceMutator(ApproovDefaultMessageSigning.combined());
@@ -405,7 +414,6 @@ public class CommonInterfaceTest {
             assertEquals("Approov-TraceID", ApproovService.getTraceIDHeader());
             assertNull(ApproovService.getBindingHeader());
             assertFalse(ApproovService.getUseApproovStatusIfNoToken());
-            assertFalse(ApproovService.getProceedOnNetworkFail());
             assertTrue(ApproovService.getSubstitutionHeaders().isEmpty());
             assertTrue(ApproovService.getExclusionURLRegexs().isEmpty());
             assertSame("signing is off", ApproovServiceMutator.DEFAULT, ApproovService.getServiceMutator());

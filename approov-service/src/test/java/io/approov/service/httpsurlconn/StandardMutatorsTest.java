@@ -93,17 +93,6 @@ public class StandardMutatorsTest {
     }
 
     @Test
-    @SuppressWarnings("deprecation")
-    public void closeFailureProceedsWithoutHeadersOnANetworkFailureWhenProceedOnNetworkFailIsSet() throws Exception {
-        ApproovService.setProceedOnNetworkFail(true);
-        for (Approov.TokenFetchStatus status : NETWORK_FAILURES)
-            assertFalse(ApproovServiceMutator.CLOSE_FAILURE.handleInterceptorFetchTokenResult(result(status), URL));
-        // only the network failures
-        assertThrows(ApproovFetchStatusException.class, () -> ApproovServiceMutator.CLOSE_FAILURE
-                .handleInterceptorFetchTokenResult(result(Approov.TokenFetchStatus.REJECTED), URL));
-    }
-
-    @Test
     public void closeFailureThrowsTheFetchStatusExceptionForEveryOtherStatus() {
         for (Approov.TokenFetchStatus status : Approov.TokenFetchStatus.values()) {
             switch (status) {

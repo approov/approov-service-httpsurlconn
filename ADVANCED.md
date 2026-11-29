@@ -70,8 +70,6 @@ ApproovService.setServiceMutator(ApproovServiceMutator.ALWAYS_PROCEED);
 
 `NO_APPROOV_SERVICE` means the app could not reach the Approov service or its failover. Requests to your API domains then go out with an empty token header (or the status) under either standard mutator.
 
-The deprecated `setProceedOnNetworkFail(true)` still works. Under `CLOSE_FAILURE`, it lets `NO_NETWORK`, `POOR_NETWORK` and `MITM_DETECTED` proceed with no Approov headers. If `setUseApproovStatusIfNoToken` is also on, the request carries the status instead. Use `ALWAYS_PROCEED` or `setUseApproovStatusIfNoToken(true)` in new code.
-
 These are the token fetch decisions only. Under either mutator, these still fail the request:
 
 * a TLS connection that fails the pin check
@@ -227,7 +225,7 @@ Configure immediately after `initialize`, before the app sends protected request
 Each `initialize` that succeeds resets these settings to their defaults:
 
 * the token, trace and binding headers
-* `setUseApproovStatusIfNoToken` and the deprecated `setProceedOnNetworkFail`
+* `setUseApproovStatusIfNoToken`
 * the substitution headers and the exclusions
 * the service mutator, and so any message signing
 

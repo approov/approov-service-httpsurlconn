@@ -67,10 +67,6 @@ public class ApproovService {
     // the ARC of the most recent token, secure string or custom JWT fetch, or empty if none
     private static String lastARC = "";
 
-    // true if request preparation should proceed on network failures and not add
-    // an Approov token
-    private static boolean proceedOnNetworkFail = false;
-
     // true if the Approov fetch status should be used as the token header value if the
     // actual token fetch fails or returns an empty token
     private static boolean useApproovStatusIfNoToken = false;
@@ -174,7 +170,6 @@ public class ApproovService {
     private static synchronized void resetConfiguration() {
         lastARC = "";
         pinningHostnameVerifier = null;
-        proceedOnNetworkFail = false;
         useApproovStatusIfNoToken = false;
         approovTokenHeader = APPROOV_TOKEN_HEADER;
         approovTraceIDHeader = APPROOV_TRACE_ID_HEADER;
@@ -246,7 +241,6 @@ public class ApproovService {
         resetRestoreWarnings();
         PinningHostnameVerifier.resetWarnings();
         pinningHostnameVerifier = null;
-        proceedOnNetworkFail = false;
         useApproovStatusIfNoToken = false;
         approovTokenHeader = null;
         approovTraceIDHeader = null;
@@ -370,25 +364,6 @@ public class ApproovService {
             throw new IllegalArgumentException("setLoggingLevel: null level");
         ApproovLog.setLevel(level);
         ApproovLog.d(TAG, "setLoggingLevel " + level);
-    }
-
-    /**
-     * Sets a flag indicating if request preparation should proceed anyway if it is
-     * not possible to obtain an Approov token due to a networking failure. If this is set
-     * then your backend API can receive calls without the expected Approov token header
-     * being added, or without header substitutions being made. Note that
-     * this should be used with caution because it may allow a request to be established
-     * before any dynamic pins have been received via Approov, thus potentially opening
-     * the channel to a MitM.
-     *
-     * @param proceed is true if Approov networking fails should allow continuation
-     * @deprecated Use ApproovServiceMutator.ALWAYS_PROCEED, or setUseApproovStatusIfNoToken(true) to send the
-     *             token fetch status in the token header.
-     */
-    @Deprecated
-    public static synchronized void setProceedOnNetworkFail(boolean proceed) {
-        ApproovLog.d(TAG, "setProceedOnNetworkFail " + proceed);
-        proceedOnNetworkFail = proceed;
     }
 
     /**
@@ -668,25 +643,6 @@ public class ApproovService {
      */
     public static synchronized ApproovServiceMutator getServiceMutator() {
         return serviceMutator;
-    }
-
-    /**
-     * @deprecated Use setServiceMutator instead
-     */
-    @Deprecated
-    public static void setApproovInterceptorExtensions(ApproovServiceMutator mutator) {
-        setServiceMutator(mutator);
-    }
-
-    /**
-     * Gets the legacy interceptor extensions callback handlers.
-     *
-     * @return the callback handlers currently used by the service mutator API
-     * @deprecated Use getServiceMutator instead
-     */
-    @Deprecated
-    public static ApproovServiceMutator getApproovInterceptorExtensions() {
-        return getServiceMutator();
     }
 
 
@@ -1096,18 +1052,6 @@ public class ApproovService {
      */
     public static synchronized boolean getUseApproovStatusIfNoToken() {
         return useApproovStatusIfNoToken;
-    }
-
-    /**
-     * Gets a flag indicating if request preparation should proceed anyway if it is
-     * not possible to obtain an Approov token due to a networking failure.
-     *
-     * @return true if Approov networking fails should allow continuation, false otherwise
-     * @deprecated Use setServiceMutator to control this behavior
-     */
-    @Deprecated
-    public static synchronized boolean getProceedOnNetworkFail() {
-        return proceedOnNetworkFail;
     }
 
     /**

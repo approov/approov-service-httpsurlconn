@@ -37,7 +37,6 @@ Entries marked **Breaking** need a source change. See [Upgrading from 3.5.x](REA
 - An unsupported message signing algorithm fails the request with `ApproovException`, where 3.5.x threw `IllegalStateException`.
 
 ### Deprecated
-- `setProceedOnNetworkFail` and `getProceedOnNetworkFail`. Use `ApproovServiceMutator.ALWAYS_PROCEED`, or `setUseApproovStatusIfNoToken(true)`.
 - `getMessageSignature(message)`. Use `getAccountMessageSignature`.
 - `setApproovHeader`, `setApproovTraceIDHeader`, `getApproovTokenHeader`, `getApproovTokenPrefix` and `getApproovTraceIDHeader`. Use `setTokenHeader(header, prefix)`, `setTraceIDHeader(header)`, `getTokenHeader()`, `getTokenPrefix()` and `getTraceIDHeader()`.
 
@@ -53,6 +52,8 @@ Entries marked **Breaking** need a source change. See [Upgrading from 3.5.x](REA
 
 ### Removed
 - **Breaking:** `prefetch()`. The SDK manages prefetching itself.
+- **Breaking:** `setProceedOnNetworkFail` and `getProceedOnNetworkFail`. Install a service mutator instead. `ApproovServiceMutator.ALWAYS_PROCEED` sends a request after a network failure with an empty token header, or with the status if you call `setUseApproovStatusIfNoToken(true)`. To send it with no Approov header, use your own mutator whose `handleInterceptorFetchTokenResult` returns `false` when `ApproovServiceMutator.isNetworkFailure(status)` is `true`.
+- **Breaking:** `setApproovInterceptorExtensions`, `getApproovInterceptorExtensions` and the `ApproovInterceptorExtensions` interface. Use `setServiceMutator`, `getServiceMutator` and an `ApproovServiceMutator`. Rename your `processedRequest` method to `handleInterceptorProcessedRequest`.
 - BouncyCastle, which the package no longer bundles.
 
 ## [3.5.7] - 2026-11-27

@@ -58,7 +58,7 @@ The package passes every non-empty account ID to the Approov SDK, with the comme
 
 Every `initialize` that is not ignored resets the configuration to its defaults. A repeat call with the same account ID resets it too. The reset covers:
 * the token header and prefix, and the trace header
-* `setUseApproovStatusIfNoToken` and `setProceedOnNetworkFail`
+* `setUseApproovStatusIfNoToken`
 * the binding header
 * the service mutator, and so any message signing
 * substitution headers and exclusions
@@ -210,12 +210,6 @@ Returns the service mutator that is currently installed. It never returns `null`
 ApproovServiceMutator getServiceMutator()
 ```
 
-## Deprecated mutator aliases
-These older, deprecated names still work:
-
-* `setApproovInterceptorExtensions(mutator)` calls `setServiceMutator`
-* `getApproovInterceptorExtensions()` calls `getServiceMutator`
-
 ## setDevKey
 [Sets a development key](https://approov.io/docs/latest/approov-usage-documentation/#using-a-development-key) that makes your app pass attestation. Use it when the app has to be re-signed for a test environment, and would otherwise fail attestation.
 
@@ -292,26 +286,6 @@ Returns whether the package sends the token fetch status in the token header whe
 **Java:**
 ```java
 boolean getUseApproovStatusIfNoToken()
-```
-
-## setProceedOnNetworkFail
-Deprecated: use `ApproovServiceMutator.ALWAYS_PROCEED`, or `setUseApproovStatusIfNoToken(true)`. It still works.
-
-If `proceed` is `true`, the `CLOSE_FAILURE` decisions let a request go ahead with no Approov headers when the token fetch fails with `NO_NETWORK`, `POOR_NETWORK` or `MITM_DETECTED`. If `setUseApproovStatusIfNoToken` is also on, the request carries the status instead. The default is `false`, and `initialize` puts it back.
-
-**Java:**
-```java
-void setProceedOnNetworkFail(boolean proceed)
-```
-
-Use this with caution. A request can then connect before the app has the dynamic pins from Approov.
-
-## getProceedOnNetworkFail
-Deprecated: use `setServiceMutator` to control this behaviour. Returns the value that `setProceedOnNetworkFail` set.
-
-**Java:**
-```java
-boolean getProceedOnNetworkFail()
 ```
 
 ## Deprecated header aliases
@@ -586,7 +560,7 @@ The `CLOSE_FAILURE` token decisions keep their 3.5.x exception types, whether a 
 | Method | Default decision |
 | :--- | :--- |
 | `boolean handleInterceptorShouldProcessConnection(HttpsURLConnection request) throws ApproovException` | `false` if the URL matches an exclusion regex, else `true` |
-| `boolean handleInterceptorFetchTokenResult(Approov.TokenFetchResult approovResults, String url) throws ApproovException` | `true` for `SUCCESS` (token and trace headers) and `NO_APPROOV_SERVICE` (an empty token header, or the status, and any trace header). `false` for `UNKNOWN_URL` and `UNPROTECTED_URL` (no Approov headers). For `NO_NETWORK`, `POOR_NETWORK` and `MITM_DETECTED`: `true` when `setUseApproovStatusIfNoToken` is on, `false` (no Approov headers) when the deprecated `setProceedOnNetworkFail` is on, else throws `ApproovNetworkException`. Throws `ApproovFetchStatusException` for every other status, with the message `Approov token fetch for <url>: <status>`. The package sends the request with no change for `UNKNOWN_URL`, whatever this returns. The same applies to a failure status on a host that is not in the SDK pin set. Only an exception of your own then fails the request. The package substitutes secure strings only over https, for `SUCCESS` when this returns `true` and for `UNPROTECTED_URL` |
+| `boolean handleInterceptorFetchTokenResult(Approov.TokenFetchResult approovResults, String url) throws ApproovException` | `true` for `SUCCESS` (token and trace headers) and `NO_APPROOV_SERVICE` (an empty token header, or the status, and any trace header). `false` for `UNKNOWN_URL` and `UNPROTECTED_URL` (no Approov headers). For `NO_NETWORK`, `POOR_NETWORK` and `MITM_DETECTED`: `true` when `setUseApproovStatusIfNoToken` is on, else throws `ApproovNetworkException`. Throws `ApproovFetchStatusException` for every other status, with the message `Approov token fetch for <url>: <status>`. The package sends the request with no change for `UNKNOWN_URL`, whatever this returns. The same applies to a failure status on a host that is not in the SDK pin set. Only an exception of your own then fails the request. The package substitutes secure strings only over https, for `SUCCESS` when this returns `true` and for `UNPROTECTED_URL` |
 | `boolean handleInterceptorHeaderSubstitutionResult(Approov.TokenFetchResult approovResults, String header) throws ApproovException` | `true` for `SUCCESS`. `false` for every other status. Never throws. The package then writes the status name in place of the placeholder, or keeps the value for `UNKNOWN_KEY`. The package uses `false` if an override returns `true` for a status other than `SUCCESS`. An override may throw an `ApproovException` to abort |
 | `HttpsURLConnection handleInterceptorProcessedRequest(HttpsURLConnection request, ApproovRequestMutations changes) throws ApproovException` | returns the request unchanged. `ApproovDefaultMessageSigning` signs here. The package puts back the token and trace headers that it set |
 | `boolean handlePinningShouldProcessRequest(HttpURLConnection request)` | `true` |
@@ -604,8 +578,6 @@ The `CLOSE_FAILURE` token decisions keep their 3.5.x exception types, whether a 
 | `DEFAULT` | Declared as `ApproovServiceMutator`. It points to the release's default behaviour: `CLOSE_FAILURE`. If your app wants a fixed behaviour, name `CLOSE_FAILURE` or `ALWAYS_PROCEED` explicitly |
 
 The standard mutators do not sign. [ApproovDefaultMessageSigning](#approovdefaultmessagesigning) is the mutator that signs.
-
-`ApproovInterceptorExtensions` is a deprecated interface. Implement `ApproovServiceMutator` and rename `processedRequest` to `handleInterceptorProcessedRequest`.
 
 ## ApproovRequestMutations
 
