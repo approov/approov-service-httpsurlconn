@@ -46,7 +46,9 @@ public class ApproovServiceMiniSdkTest {
     public void setUp() {
         context = ApplicationProvider.getApplicationContext();
         AttesterProxyController.reset();
-        ApproovService.initialize(context, validInitialConfig, "reinit-httpsurlconn-tests");
+        // each test starts with the SDK as in a new process
+        AttesterProxyController.resetSdkForTesting();
+        ApproovService.initialize(context, validInitialConfig, null);
     }
 
     @After
@@ -95,7 +97,7 @@ public class ApproovServiceMiniSdkTest {
         assertTrue(ApproovService.isApproovEnabled());
 
         // An empty-config init must be ignored, not downgrade the layer to bypass.
-        ApproovService.initialize(context, "", "reinit-empty-ignored");
+        ApproovService.initialize(context, "", null);
 
         assertTrue(ApproovService.isInitialized());
         assertTrue("empty config after valid must NOT disable Approov", ApproovService.isApproovEnabled());
@@ -115,7 +117,7 @@ public class ApproovServiceMiniSdkTest {
         // reach bypass from a clean state: an empty config after a valid one is now ignored,
         // so reset before the empty init.
         resetApproovServiceState();
-        ApproovService.initialize(context, "", "reinit-empty-config");
+        ApproovService.initialize(context, "", null);
 
         assertTrue(ApproovService.isInitialized());
 
@@ -143,7 +145,7 @@ public class ApproovServiceMiniSdkTest {
         // reach bypass from a clean state: an empty config after a valid one is now ignored,
         // so reset before the empty init.
         resetApproovServiceState();
-        ApproovService.initialize(context, "", "reinit-empty-config");
+        ApproovService.initialize(context, "", null);
 
         HttpsURLConnection connection = (HttpsURLConnection) new URL(getTargetURL()).openConnection();
         ApproovService.addApproov(connection);
@@ -1002,10 +1004,12 @@ public class ApproovServiceMiniSdkTest {
  
     private void reinitializeService(String scenarioJson) {
         AttesterProxyController.reset();
+        // the SDK reads the scenario on the first initialize of a process
+        AttesterProxyController.resetSdkForTesting();
         if (scenarioJson != null) {
             AttesterProxyController.loadScenarioJson(scenarioJson);
         }
-        ApproovService.initialize(context, validInitialConfig, "reinit");
+        ApproovService.initialize(context, validInitialConfig, null);
     }
  
     private void setDirective(String json) {
@@ -1093,7 +1097,7 @@ public class ApproovServiceMiniSdkTest {
         // reinitializeService does a valid init; reset so the empty init below is a fresh
         // first-init, not an ignored empty-after-valid.
         resetApproovServiceState();
-        ApproovService.initialize(context, "", "reinit-first-empty");
+        ApproovService.initialize(context, "", null);
         
         assertTrue(ApproovService.isInitialized());
         assertFalse(ApproovService.isApproovEnabled());
@@ -1112,7 +1116,7 @@ public class ApproovServiceMiniSdkTest {
     @Test
     public void testEmptyToValidFailurePreservation() throws Exception {
         resetApproovServiceState();
-        ApproovService.initialize(context, "", "reinit-empty");
+        ApproovService.initialize(context, "", null);
         
         assertTrue(ApproovService.isInitialized());
         assertFalse(ApproovService.isApproovEnabled());
@@ -1152,7 +1156,7 @@ public class ApproovServiceMiniSdkTest {
     public void testCrossServiceInitialization() throws Exception {
         // Already initialized in setUp
         // Pretend another service initializes with the exact same config directly via Approov
-        Approov.initialize(context, validInitialConfig, "auto", "reinit-cross");
+        Approov.initialize(context, validInitialConfig, "auto", null);
         // It should succeed without throwing
         assertTrue(ApproovService.isInitialized());
     }
