@@ -2,7 +2,7 @@
 
 ![Java](https://img.shields.io/badge/Java-8%2B-007396?logo=openjdk&logoColor=white)
 ![Android](https://img.shields.io/badge/Android-minSdk%2023-3DDC84?logo=android&logoColor=white)
-![Maven Central](https://img.shields.io/maven-central/v/io.approov/service.httpsurlconn?logo=apachemaven&logoColor=white&label=Maven%20Central)
+![Maven](https://img.shields.io/maven-metadata/v?metadataUrl=https%3A%2F%2Fmaven.approov.io%2Fio%2Fapproov%2Fservice.httpsurlconn%2Fmaven-metadata.xml&logo=apachemaven&logoColor=white&label=Maven)
 ![Message Signing](https://img.shields.io/badge/Message%20Signing-RFC%209421-1f6feb)
 ![Build](https://github.com/approov/approov-service-httpsurlconn/actions/workflows/build_only.yml/badge.svg)
 
@@ -29,7 +29,23 @@ The [Shapes App Example](https://github.com/approov/quickstart-android-java-http
 
 ## ADDING THE DEPENDENCY
 
-Make sure `mavenCentral()` is in your repositories. Then add the package to your app's Gradle dependencies:
+The package and the Approov SDK are in the Approov Maven repository, not on Maven Central. Add the Approov repository to the `settings.gradle` file of your project. Keep `mavenCentral()` for the other dependencies:
+
+```groovy
+// settings.gradle
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven {
+            url = uri("https://maven.approov.io")
+            content { includeGroup("io.approov") }
+        }
+    }
+}
+```
+
+Then add the package to your app's Gradle dependencies:
 
 ```groovy
 implementation("io.approov:service.httpsurlconn:3.7.0")
@@ -51,7 +67,7 @@ dependencies {
 
 Without these two lines, the Gradle build of your app fails with an AAR metadata error.
 
-The package supports Android 6.0 (API level 23) and later. It depends on the closed-source [Approov SDK](https://central.sonatype.com/artifact/io.approov/approov-android-sdk) 3.7.0. The Approov SDK needs OkHttp at run time, so the package adds OkHttp to your app. The package does not send your requests with OkHttp.
+The package supports Android 6.0 (API level 23) and later. It depends on the closed-source [Approov SDK](https://github.com/approov/approov-android-sdk) 3.7.0. The Approov SDK needs OkHttp at run time, so the package adds OkHttp to your app. The package does not send your requests with OkHttp.
 
 Add these permissions to your app manifest:
 
